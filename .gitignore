@@ -1,0 +1,33 @@
+# Virtual environments
+venv/
+myvenv/
+env/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Data — do not commit. Lakehouse is large and not ours to redistribute.
+lakehouse/
+data/*.parquet
+*.parquet
+
+# Keep the config so results are reproducible
+!data/config.json
+
+# Secrets
+.env
+*.key
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/

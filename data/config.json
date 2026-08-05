@@ -1,0 +1,33 @@
+{
+  "stop_loss_eur": 4.0,
+  "anomaly_threshold_eur": 10.0,
+  "sunset_window": [
+    17,
+    20
+  ],
+  "sunrise_traded": false,
+  "lookback_days": 1095,
+  "baseline_days": 30,
+  "local_tz": "Europe/Berlin",
+  "safe_features": [
+    "prev_anomaly",
+    "roll3_anomaly",
+    "roll7_anomaly",
+    "prev2_ramp_anom",
+    "prev2_solar_anom",
+    "is_weekend"
+  ],
+  "pnl_definition": "anomaly = realised sunset spread minus trailing seasonal baseline (EUR/MWh)",
+  "capital_eur": 1000000,
+  "risk_pct": 0.02,
+  "entry_prob": 0.6,
+  "tail_quantile": 0.05,
+  "max_position_mwh": 2000,
+  "size_stop_based_mwh": 2000.0,
+  "size_tail_based_mwh": 846.3459015699722,
+  "stop_is_executable": false,
+  "stop_note": "Day-ahead auctions clear once; positions run to delivery. The stop is a sizing input only.",
+  "cost_per_mwh": 0.15,
+  "drift_eur_mwh": 4.130848076923078,
+  "selection_premium_eur_mwh": 41.133854304029306
+}
