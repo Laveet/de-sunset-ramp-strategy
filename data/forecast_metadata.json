@@ -1,0 +1,57 @@
+{
+  "zone": "DE_LU",
+  "timezone": "Europe/Berlin",
+  "resolution": "15min",
+  "period": [
+    "2024-01-01 00:00:00+01:00",
+    "2026-07-31 23:45:00+02:00"
+  ],
+  "process_type": "A01 (day ahead)",
+  "columns": [
+    "solar_fc_mw",
+    "wind_offshore_fc_mw",
+    "wind_onshore_fc_mw",
+    "load_fc_mw",
+    "renewable_fc_mw",
+    "residual_load_fc_mw"
+  ],
+  "vintage_check": [
+    {
+      "series": "solar",
+      "n": 90504,
+      "corr": 0.9952,
+      "bias_MW": -31.8,
+      "MAE_MW": 629.7,
+      "RMSE_MW": 1253.4,
+      "MAE_%_of_peak": 1.09
+    },
+    {
+      "series": "wind onshore",
+      "n": 90504,
+      "corr": 0.9842,
+      "bias_MW": 4.3,
+      "MAE_MW": 1190.0,
+      "RMSE_MW": 1693.7,
+      "MAE_%_of_peak": 2.55
+    },
+    {
+      "series": "wind offshore",
+      "n": 90512,
+      "corr": 0.9292,
+      "bias_MW": 58.5,
+      "MAE_MW": 549.4,
+      "RMSE_MW": 775.0,
+      "MAE_%_of_peak": 6.47
+    },
+    {
+      "series": "load",
+      "n": 90508,
+      "corr": 0.9585,
+      "bias_MW": -62.8,
+      "MAE_MW": 2049.8,
+      "RMSE_MW": 2638.1,
+      "MAE_%_of_peak": 2.59
+    }
+  ],
+  "note": "Day-ahead forecasts as published before gate closure. Errors verified genuine, not revised."
+}

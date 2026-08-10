@@ -1,0 +1,50 @@
+{
+  "total":{
+    "Never hedge":-4261253,
+    "Always hedge":-5850526,
+    "Rule-based":-4000107,
+    "Top-quintile":-5856200
+  },
+  "per_year":{
+    "Never hedge":-2779337,
+    "Always hedge":-3815915,
+    "Rule-based":-2609008,
+    "Top-quintile":-3819616
+  },
+  "median":{
+    "Never hedge":-16.2,
+    "Always hedge":-81.7,
+    "Rule-based":-63.8,
+    "Top-quintile":-35.8
+  },
+  "VaR95":{
+    "Never hedge":-633,
+    "Always hedge":-300,
+    "Rule-based":-376,
+    "Top-quintile":-497
+  },
+  "CVaR95":{
+    "Never hedge":-1531,
+    "Always hedge":-412,
+    "Rule-based":-809,
+    "Top-quintile":-1290
+  },
+  "CVaR99":{
+    "Never hedge":-3981,
+    "Always hedge":-626,
+    "Rule-based":-1908,
+    "Top-quintile":-3430
+  },
+  "worst":{
+    "Never hedge":-63832,
+    "Always hedge":-1922,
+    "Rule-based":-37194,
+    "Top-quintile":-63832
+  },
+  "pct_losing":{
+    "Never hedge":"60%",
+    "Always hedge":"100%",
+    "Rule-based":"84%",
+    "Top-quintile":"68%"
+  }
+}

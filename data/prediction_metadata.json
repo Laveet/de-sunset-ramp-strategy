@@ -1,0 +1,42 @@
+{
+  "features": [
+    "fc_solar",
+    "fc_wind",
+    "fc_residual",
+    "fc_renewable_share",
+    "fc_solar_ramp",
+    "fc_wind_ramp",
+    "fc_residual_ramp",
+    "errRen_lag2d",
+    "errRen_lag3d",
+    "errRen_lag7d",
+    "errRes_lag2d",
+    "errSol_lag2d",
+    "errRen_absmean_7d",
+    "errRen_std_7d",
+    "spread_lag4d",
+    "spread_mean_7d",
+    "spread_absmean_7d",
+    "hour",
+    "is_weekend"
+  ],
+  "error_lag_days": 2,
+  "spread_lag_days": 4,
+  "thresholds": [
+    -100,
+    -50,
+    -20,
+    0,
+    20,
+    50,
+    100
+  ],
+  "n_oos": 53597,
+  "period": [
+    "2025-01-14 10:45:00+01:00",
+    "2026-07-26 23:45:00+02:00"
+  ],
+  "direction_auc": 0.4488584865187516,
+  "direction_brier": 0.24084592980856767,
+  "base_rate": 0.47905666361923244
+}

@@ -1,109 +1,189 @@
-# German Power Ramp Trading System
+# German Power Market Research
 
-A day-ahead trading strategy for the German power market (DE_LU), built around the evening solar ramp.
+Two investigations into the German day-ahead and imbalance markets (DE/LU), built on
+public ENTSO-E and netztransparenz data.
 
-When the sun sets, solar generation collapses, gas plants have to fill the gap, and prices climb. This project asks whether you can predict — before the day-ahead auction closes — when tomorrow's evening ramp will be **steeper than normal**, and whether that prediction is worth trading on.
+**Part 1 — Sunset ramp.** When the sun sets, solar output collapses, gas plants fill the
+gap, and prices climb. Can that daily pattern be forecast before the auction prices it?
 
-**Short answer: the forecasting works. Whether it makes money is not established, and the notebooks explain why.**
+**Part 2 — Imbalance risk.** A renewable portfolio never matches its forecast, and the
+difference settles at a penalty price. Can that exposure be 
+predicted, and is prediction
+worth anything against simply hedging?
 
----
-
-## What this project actually demonstrates
-
-Most of the effort here went into finding out why the first three versions were wrong. That process is the point, and it's documented rather than tidied away:
-
-- **A model that scored 100% accuracy and was worthless.** The train/test split accidentally separated winter from summer, so every test day was a "yes." The fix was to predict how much a day beats its *own recent normal*, not the raw price gap.
-- **A feature that used data from the future.** Yesterday's evening ramp happens *after* the noon bidding deadline, so it can't be used. I built the broken version deliberately to measure how much fake signal a leak manufactures — it scored as the best predictor in the set.
-- **A stop loss that cannot execute.** A day-ahead auction clears once, then the position runs to delivery. There is no price path to stop out against. Sizing against a €4 stop claims 2% risk while permitting losses roughly ten times larger.
-- **Three columns holding the same measurement.** Different generations of the data pipeline wrote load data under `load_mw`, `total_load_mw` and `total_load`. Picking the obvious name silently gives you 19% coverage and no error.
-- **A market structure change mid-dataset.** Germany moved from hourly to 15-minute settlement partway through. A fixed completeness filter would have deleted two years of data without warning.
+The two parts share a data pipeline and a methodology. Read in order, they trace one line:
+each attempt removed a layer of self-deception from the one before it.
 
 ---
 
-## The strategy
+## Repository layout
 
-**Decision point:** day D−1, before the 12:00 gate closure.
-
-**Position:** a cash-settled hour spread — long the 19:00 hour, short the 17:00 hour. The short leg hedges out the day's overall price level, leaving a bet purely on the *shape* of the evening.
-
-**Signal:** two features only — time of day, and how fast residual load (demand minus renewables) is changing. Deliberately simple; the focus is trading and risk logic, not model complexity.
-
-**Target:** how far the evening price gap exceeds its own 30-day trailing normal. This is also the per-MWh P&L, which keeps the model and the money consistent.
-
-**Risk:** €1m capital, 2% per trade, position sized against a measured 1-in-20 bad day rather than a stop that cannot fire.
+```
+sunset_ramp-notebooks/        Part 1  — notebooks 01 to 06
+imbalance risk-notebooks/     Part 2  — notebooks 07 to 13
+14_conclusions.ipynb          both parts, collected
+scripts/
+  00_verify_data_sources.py   pre-flight check on data availability and vintage
+  build_decks.py              regenerates the presentation decks
+presentations/                two decks, one per part
+figures/                      saved charts, written by the notebooks
+data/                         intermediate parquet and config (gitignored)
+FINDINGS.md                   running record of every result and every mistake
+```
 
 ---
 
-## Results
+## Part 1 — Sunset ramp
 
-Walk-forward validated across five expanding folds, 650 out-of-sample days:
-
-| metric | value |
+| notebook | what it does |
 |---|---|
-| AUC (pooled out-of-sample) | 0.746 |
-| Brier score | 0.1975 (vs 0.2308 base rate) |
-| Trades | 63 |
-| Win rate | 81% |
+| `01_data_exploration` | Opens the lakehouse, checks schema, resolution, gaps and duplicates. Establishes what the data actually contains before anything is assumed. |
+| `02_feature_engineering` | Fixes two silent data problems, then builds two features: time-of-day window, and rate of change in residual load. |
+| `03_ramp_detection` | Reframes the trade, removes seasonality from the target, and fits a classifier under walk-forward validation. |
+| `04_decision_engine` | Turns the forecast into a position — entry rule, direction, size, risk attribution. |
+| `05_backtest` | Stress-tests the result rather than reporting it: edge decay, concentration, bootstrapped drawdown. |
+| `06_visualization` | Eight charts, each tied to a decision. |
 
-Predicted probability tracks realised profit monotonically — mean outcome rises from −23.8 €/MWh in the lowest bucket to +66.7 in the highest, while the loss rate falls from 72% to 14%.
+**Workflow**
 
-### Why the headline return is not a profit forecast
+```
+lakehouse (prices, generation, load)
+        ↓
+clean          dedupe overlapping writes, reconcile drifted column names,
+               normalise to a complete 15-minute grid in local time
+        ↓
+features       time-of-day window + residual load ramp rate
+        ↓
+target         daily ramp spread, expressed as a deviation from its own
+               30-day trailing norm so the season cannot be inferred
+        ↓
+model          logistic regression, five expanding walk-forward folds,
+               only out-of-sample predictions written to disk
+        ↓
+decide         entry threshold, direction, position size
+        ↓
+stress         edge haircut sweep, trade concentration, bootstrap
+```
 
-The backtest returns +241%. **Do not believe it**, and the notebooks say so repeatedly.
+**Points worth knowing**
 
-The strategy measures "surprise" as *the gap between today's spread and a 30-day trailing average*. But a real market quote already contains tomorrow's weather forecast; a 30-day average contains none of it. So most of what the model correctly predicts, the market predicted too — and already priced.
-
-Step 5 is built entirely around this problem. Rather than guessing how much of the edge is real, it sweeps the whole range and finds the **breakeven point** where the strategy stops working, along with concentration checks and bootstrapped drawdowns.
+- The trade is reframed early. A day-ahead auction prices all 24 hours of a delivery day
+  in one clearing, so the ramp cannot be traded intraday-style. The strategy becomes a
+  forecast made **before gate closure**.
+- Every feature is lagged to information published before the decision point. One feature
+  that violated this was built deliberately, to measure how much apparent signal a leak
+  manufactures.
+- Position sizing is quantile-based. Standard deviation is not used anywhere.
 
 ---
 
-## What would make this real
+## Part 2 — Imbalance risk
 
-1. **Actual ENTSO-E day-ahead forecasts**, so "surprise" means genuine forecast error rather than deviation from a lagging average. This single change would resolve most of the uncertainty above.
-2. **Intraday prices** — which would make the stop loss executable, and is also where this trade naturally belongs.
-3. **Confidence-scaled position sizing.** The model produces calibrated probabilities that are currently used only as an on/off switch.
-
----
-
-## Known limitations
-
-- The evening ramp signal measures ramp *size*, not ramp *surprise* — related, but not the same thing.
-- Seasonal adjustment is incomplete: a trailing median tracks level but not trend, so spring (fast-growing solar) still looks unusually good.
-- 337 timestamps had conflicting prices across source files. We keep the most recently written version; that assumption is unverified and affects ~12% of the exploration window.
-- The sunrise window was tested and dropped — it had the expected sign only 43% of the time. Morning demand outruns solar outside high summer.
-
----
-
-## Notebooks
-
-| file | what it does |
+| notebook | what it does |
 |---|---|
-| `01_data_exploration.ipynb` | Schema, quality checks, duplicate diagnosis |
-| `02_feature_engineering.ipynb` | Fixes schema drift and gaps, builds the two features |
-| `03_ramp_detection.ipynb` | Daily events, seasonal detrending, walk-forward validation |
-| `04_decision_engine.ipynb` | Position sizing, entry rules, the stop-loss problem |
-| `05_backtest.ipynb` | Stress testing — edge decay, concentration, bootstrapped drawdown |
-| `06_visualization.ipynb` | Eight charts, each tied to a decision |
+| `07_fetch_forecasts` | Downloads day-ahead wind, solar and load forecasts and verifies they are the originally published values, not later revisions. |
+| `08_rebap_and_spread` | Loads reBAP, joins it to day-ahead prices, and builds the spread that everything else depends on. |
+| `09_prediction` | Attempts to predict the direction of the spread using only pre-deadline information. |
+| `10_risk_prediction` | Changes the target to volatility after direction fails. |
+| `10b_cost_prediction` | Changes the target again, to cost, after volatility proves to be the wrong quantity. |
+| `11_decision_engine` | Calibrates the probabilities, models a portfolio, and builds a hedge-or-accept rule. |
+| `12_policy_comparison` | Compares four hedging policies on the shape of the outcome distribution, not on totals. |
+| `13_visualization` | Seven charts. |
 
-Run them in order. Each writes to `data/` for the next.
+**Workflow**
+
+```
+ENTSO-E forecasts  +  netztransparenz reBAP  +  existing lakehouse
+        ↓
+join           one 15-minute panel: forecast, actual, day-ahead price, reBAP
+               (includes decoding the 02A / 02B clock-change convention)
+        ↓
+confirm        does forecast error actually move the price?
+               tested with deciles before any model is built
+        ↓
+predict        three targets in sequence, each chosen because the previous
+               one failed for a stated reason:
+                 direction   → no skill
+                 volatility  → works, wrong quantity
+                 cost        → the quantity the decision depends on
+        ↓
+decide         hedge or accept, sized against a measured loss quantile
+        ↓
+compare        four policies judged on VaR, CVaR and worst case
+```
+
+**Points worth knowing**
+
+- The exposure is treated as **imposed rather than chosen**. A trader's position and a
+  producer's forecast error give the same expression — `quantity × spread` — but only the
+  producer has the exposure whether they want it or not. Since direction proved
+  unpredictable, that is the version the evidence supports.
+- reBAP is extremely fat-tailed. Every risk measure in this part is a quantile;
+  standard deviation would describe a distribution that does not exist.
+- Lags are deliberately conservative: two days for measured quantities, four for anything
+  derived from reBAP, which settles late.
+
+---
+
+## Methodology, common to both parts
+
+**Walk-forward validation.** Five expanding folds, training data always preceding test
+data. A single split was tried first and produced a model that scored 100% and knew
+nothing — the split had separated winter from summer.
+
+**Out-of-sample isolation.** Only out-of-sample rows are written to disk, so a later
+notebook cannot accidentally evaluate on days the model was fitted to.
+
+**Leakage audits.** Features are checked against a stated benchmark before being trusted.
+Anything scoring near a contemporaneous measurement is treated as suspect.
+
+**Calibration before sizing.** A model can rank correctly while its probabilities are
+untrue. Ranking is enough to choose what to trade; sizing needs the odds to be honest, so
+they are checked separately.
+
+**Diagnostics before conclusions.** Ten separate errors were found across the two parts.
+None raised an exception; each would have produced a confident and wrong answer. They are
+listed in `FINDINGS.md` and kept in the notebooks rather than tidied away.
 
 ---
 
 ## Setup
 
 ```bash
-python -m venv venv
-venv\Scripts\activate        # Windows
+python -m venv myvenv
+myvenv\Scripts\activate          # Windows
 pip install -r requirements.txt
 jupyter lab
 ```
 
-**Data:** notebooks expect an ENTSO-E lakehouse at `../lakehouse`, partitioned as
-`{dataset}/zone=DE_LU/year=YYYY/month=MM/*.parquet` with `day_ahead_prices`,
-`generation` and `total_load`. Not included in this repo.
+Create a `.env` file in the project root:
+
+```
+ENTSOE_API_KEY=your-key-here
+```
+
+**Data.** The notebooks expect an ENTSO-E lakehouse at `../lakehouse`, partitioned as
+`{dataset}/zone=DE_LU/year=YYYY/month=MM/*.parquet`, containing `day_ahead_prices`,
+`generation` and `total_load`. reBAP is downloaded manually from netztransparenz.de into
+`data/raw/rebap/`. Neither is included in this repository.
+
+**Run order.** Part 1: notebooks 01 → 06. Part 2: `scripts/00_verify_data_sources.py`,
+then 07 → 13. Then `14_conclusions`. Each stage writes what the next one reads.
+
+---
+
+## Presentations
+
+Two decks in `presentations/`, one per part, covering the question, the data, the method
+and the outcome. Regenerate with:
+
+```bash
+python scripts/build_decks.py
+```
 
 ---
 
 ## Disclaimer
 
-Research and educational project. Not investment advice, and not a validated trading strategy — see the limitations above.
+Research and educational work. Not investment advice, and not a validated trading
+strategy — the conclusions notebook states plainly what was and was not established.

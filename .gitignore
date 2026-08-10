@@ -31,3 +31,5 @@ desktop.ini
 # Editors
 .vscode/
 .idea/
+
+bin/

@@ -1,0 +1,12 @@
+{
+  "portfolio_mw": 500.0,
+  "national_share": 0.00844341322535645,
+  "hedge_cost_eur_mwh": 30.0,
+  "extreme_threshold_eur": 100.0,
+  "typical_move": 38.949999999999996,
+  "extreme_move": 131.76599999999996,
+  "pct_hedged": 1.0,
+  "auc_calibrated": 0.6307467275701009,
+  "brier_calibrated": 0.07929358356714117,
+  "note": "Portfolio imbalance modelled as a fixed share of national renewable forecast error."
+}

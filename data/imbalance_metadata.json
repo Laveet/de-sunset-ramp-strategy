@@ -1,0 +1,18 @@
+{
+  "period": [
+    "2024-01-01 01:00:00+01:00",
+    "2026-07-26 23:45:00+02:00"
+  ],
+  "n_intervals": 90040,
+  "resolution": "15min",
+  "timezone": "Europe/Berlin",
+  "spread_definition": "rebap - day_ahead_price, same interval, EUR/MWh",
+  "spread_stats": {
+    "mean": 4.243175144380276,
+    "median": -1.41,
+    "p05": -112.9,
+    "p95": 113.91450000000027,
+    "kurtosis": 1719.7822616196167
+  },
+  "note": "reBAP from netztransparenz.de. DST repeated hour encoded 02A/02B, decoded via Zeitzone column."
+}

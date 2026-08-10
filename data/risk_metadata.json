@@ -1,0 +1,35 @@
+{
+  "approach": "risk (size) prediction after direction prediction failed",
+  "features": [
+    "fc_solar",
+    "fc_wind",
+    "fc_residual",
+    "fc_renewable_share",
+    "fc_solar_ramp",
+    "fc_wind_ramp",
+    "fc_residual_ramp",
+    "fc_ramp_size",
+    "errRen_lag2d",
+    "errRen_lag3d",
+    "errRen_lag7d",
+    "errRes_lag2d",
+    "errSol_lag2d",
+    "errRen_absmean_7d",
+    "errRen_std_7d",
+    "errRen_absmean_2d",
+    "spread_absmean_7d",
+    "spread_absmean_2d",
+    "spread_p95_7d",
+    "hour",
+    "is_weekend"
+  ],
+  "extreme_threshold_eur": 100.0,
+  "n_oos": 53597,
+  "period": [
+    "2025-01-14 10:45:00+01:00",
+    "2026-07-26 23:45:00+02:00"
+  ],
+  "size_spearman": 0.22048364747189045,
+  "extreme_auc": 0.6409780536455327,
+  "direction_auc_for_comparison": 0.533
+}
