@@ -175,10 +175,7 @@ then 07 → 13. Then `14_conclusions`. Each stage writes what the next one reads
 ## Presentations
 
 Two decks in `presentations/`, one per part, covering the question, the data, the method
-and the outcome. Regenerate with:
-
-```bash
-python scripts/build_decks.py
+and the outcome.
 ```
 
 ---
